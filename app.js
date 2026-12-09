@@ -308,9 +308,9 @@ function tick() {
 // =====================================================================
 // โครงหน้าจอ
 // =====================================================================
-const TITLES = { order: 'จดออเดอร์เอง', queue: 'ออเดอร์', summary: 'สรุปยอด', settings: 'ตั้งค่า', poster: 'โปสเตอร์ QR' };
+const TITLES = { order: 'เพิ่มออเดอร์เอง', queue: 'ออเดอร์', summary: 'สรุปยอด', settings: 'ตั้งค่า', poster: 'โปสเตอร์ QR' };
 const title = (sc) => (isRecord() && sc === 'order' ? 'จดการขาย' : isRecord() && sc === 'queue' ? 'ขายวันนี้' : TITLES[sc]);
-const tabLabel = (sc) => (!isRecord() && sc === 'order' ? 'จดเอง' : title(sc));
+const tabLabel = (sc) => (!isRecord() && sc === 'order' ? 'เพิ่มเอง' : title(sc));
 
 function go(to) {
   if (to !== 'settings') S.menuDraft = null;
@@ -350,8 +350,19 @@ function renderTopbar() {
       : `<span class="mark" style="--mark:${esc(st.color || '#1D5BD8')}" aria-hidden="true">${esc(st.mark || 'ร')}</span>`}
     <div class="tb-txt"><small>${esc(st.short || st.name || '')}</small><b>${title(S.screen)}</b></div>
     <button class="sync" id="sync" type="button" data-act="sync-info"></button>
-    ${sub ? '' : `<button class="iconbtn" type="button" data-act="go" data-to="settings" aria-label="ตั้งค่า">${icon('gear')}</button>`}`;
+    ${sub ? '' : `<button class="iconbtn" type="button" data-act="go" data-to="settings" aria-label="ตั้งค่า">${icon('gear')}</button>`}
+    ${sub || !kitchenOk() ? '' : modeBar()}`;
   renderSync();
+}
+
+// สลับโหมด 2 แบบ: รอรับออเดอร์ (นักเรียนสแกนสั่ง ออเดอร์ขึ้นจอพนักงาน) / จดเอง (พนักงานจดขายเอง ปิดรับทางมือถือ)
+function modeBar() {
+  const rec = isRecord();
+  const armed = S.confirm?.key === 'mode' && Date.now() < S.confirm.until;
+  return `<div class="modebar seg" role="group" aria-label="โหมดของร้าน">
+    <button class="m-recv${!rec ? ' on' : ''}" type="button" data-act="shop-mode" data-v="kitchen" aria-pressed="${!rec}">${icon('qr')}รอรับออเดอร์${!rec && S.settings.qrOpen === false ? '<small>(หยุดรับ)</small>' : ''}</button>
+    <button class="m-self${rec ? ' on' : ''}${armed ? ' armed' : ''}" type="button" data-act="shop-mode" data-v="record" aria-pressed="${rec}">${icon('edit')}${armed ? 'แตะอีกครั้ง' : 'จดเอง'}</button>
+  </div>`;
 }
 
 function syncState() {
@@ -1337,14 +1348,14 @@ function renderSettings() {
           ${SHOPS.length > 1 ? `<button class="btn sm" type="button" data-act="switch-shop">${icon('swap')}เปลี่ยนร้าน</button>` : ''}
         </div>
         <label class="field"><span>ชื่อร้าน</span><input id="setName" type="text" data-set="name" maxlength="40" value="${esc(st.name)}"></label>
-        ${kitchenOk() ? `        <div class="field"><span>แบบของร้าน</span>
-          <div class="seg mode" role="group" aria-label="แบบของร้าน">
-            <button class="${isRecord() ? 'on' : ''}" type="button" data-act="shop-mode" data-v="record" aria-pressed="${isRecord()}">จดเฉยๆ</button>
-            <button class="${!isRecord() ? 'on' : ''}" type="button" data-act="shop-mode" data-v="kitchen" aria-pressed="${!isRecord()}">จดเพื่อทำ (มีคิว)</button>
+        ${kitchenOk() ? `        <div class="field"><span>โหมด (สลับได้ที่แถบบนสุดของหน้าหลักด้วย)</span>
+          <div class="seg mode" role="group" aria-label="โหมดของร้าน">
+            <button class="${!isRecord() ? 'on' : ''}" type="button" data-act="shop-mode" data-v="kitchen" aria-pressed="${!isRecord()}">รอรับออเดอร์</button>
+            <button class="${isRecord() ? 'on' : ''}" type="button" data-act="shop-mode" data-v="record" aria-pressed="${isRecord()}">จดเอง</button>
           </div>
           <p class="hint-text">${isRecord()
-            ? 'กดเมนูแล้วกด เงินสด/โอน = บันทึกการขายทันที ไม่มีคิว เหมาะกับร้านที่ตักให้เลย อยากรู้แค่ว่าขายอะไรไปเท่าไหร่'
-            : 'ออเดอร์เข้าคิวรอทำ แตะเสร็จทีละรายการ เหมาะกับร้านที่ต้องทำทีละชาม และเปิดให้นักเรียนสั่งเองผ่านมือถือได้'}</p>
+            ? 'จดเอง: พนักงานกดเมนูแล้วกด เงินสด/โอน = บันทึกการขายทันที · ปิดรับสั่งทางมือถือ (นักเรียนที่สแกนจะเห็นว่าให้สั่งที่หน้าร้าน)'
+            : 'รอรับออเดอร์: นักเรียนสแกน QR เลือกเมนู ใส่ชื่อ แล้วกดส่ง ออเดอร์ขึ้นที่หน้า "ออเดอร์" ของพนักงานพร้อมเสียงเตือน'}</p>
         </div>`  : ''}
         ${isRecord() ? '' : row('มีให้เลือก "กลับบ้าน"', st.takeaway !== false ? 'หัวใบมีปุ่ม ทานที่ร้าน / กลับบ้าน' : 'ทานที่ร้านอย่างเดียว', sw(st.takeaway !== false, 'takeaway', 'มีให้เลือกกลับบ้าน'))}
         ${isRecord() ? '' : row('เตือนเมื่อออเดอร์ค้างเกิน', 'การ์ดในหน้าคิวจะเป็นสีแดง', `<div class="stepper">
@@ -1678,12 +1689,22 @@ const ACTIONS = {
   'toggle-cancelled': () => { S.showCancelled = !S.showCancelled; renderQueue(); },
   'shop-mode': (el) => {
     const mode = el.dataset.v === 'record' ? 'record' : 'kitchen';
-    if (mode === S.settings.mode) return;
-    const patch = mode === 'record' ? { mode, qrOrdering: false, qrOpen: false } : { mode };
+    if (mode === (isRecord() ? 'record' : 'kitchen')) return;
+    // ยังมีออเดอร์ของนักเรียนรอทำอยู่: ให้แตะ "จดเอง" ซ้ำอีกครั้งเพื่อยืนยัน (กันกดพลาด)
+    const left = pendingOrders().length;
+    if (mode === 'record' && left && !confirmTap('mode')) {
+      toast(`ยังมีออเดอร์รอทำ ${left} ใบ · แตะ "จดเอง" อีกครั้งเพื่อเปลี่ยน`, 'warn');
+      return;
+    }
+    // จดเอง = ปิดรับทางมือถือ (นักเรียนจะเห็นว่าให้สั่งที่หน้าร้าน) · รอรับออเดอร์ = เปิดรับทันที
+    const patch = mode === 'record' ? { mode } : { mode, qrOrdering: true, qrOpen: true };
     Object.assign(S.settings, patch);
     data.saveShop(patch);
-    toast(mode === 'record' ? 'เปลี่ยนเป็นร้านแบบจดเฉยๆ แล้ว' : 'เปลี่ยนเป็นร้านแบบจดเพื่อทำ (มีคิว) แล้ว');
-    renderAll();
+    S.cart.sel = null;
+    S.moreOpen = false;
+    toast(mode === 'record' ? 'โหมดจดเอง · ปิดรับสั่งทางมือถือแล้ว' : 'โหมดรอรับออเดอร์ · นักเรียนสแกนสั่งได้แล้ว');
+    if (S.screen === 'order' || S.screen === 'queue') go(home());
+    else renderAll();
   },
   takeaway: () => {
     const on = S.settings.takeaway === false;

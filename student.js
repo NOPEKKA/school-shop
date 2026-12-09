@@ -121,7 +121,7 @@ function render() {
 const qrEnabled = () => S.settings?.qrOrdering !== false && S.settings?.mode !== 'record';
 const qrOpen = () => qrEnabled() && S.settings?.qrOpen !== false;
 const takeawayOn = () => S.settings?.takeaway !== false;
-const closedMsg = () => (qrEnabled() ? 'ร้านปิดรับออเดอร์ทางมือถือชั่วคราว' : 'ร้านนี้สั่งที่หน้าร้านเท่านั้น');
+const closedMsg = () => (qrEnabled() ? 'ร้านปิดรับออเดอร์ทางมือถือชั่วคราว' : 'ตอนนี้ร้านไม่รับสั่งทางมือถือ สั่งที่หน้าร้านได้เลย');
 const activeMenu = () => S.menu.filter((m) => m.active !== false);
 const menuById = (id) => S.menu.find((m) => m.id === id);
 const cartQty = (menuId) => S.cart.lines.filter((l) => l.menuId === menuId).reduce((s, l) => s + l.qty, 0);
@@ -135,7 +135,7 @@ function shopHead() {
       <h1>${esc(st.name)}</h1>
       <p>${qrOpen()
         ? `<span class="badge ok"><span class="dot live"></span>เปิดรับออเดอร์</span><span class="muted">${q ? `ตอนนี้มี ${q} คิว` : 'ไม่มีคิวรอ'}</span>`
-        : `<span class="badge warn">${closedMsg()}</span>`}</p>
+        : `<span class="badge warn">${qrEnabled() ? 'ปิดรับชั่วคราว' : 'สั่งที่หน้าร้าน'}</span>`}</p>
     </div>
   </header>`;
 }
@@ -158,7 +158,7 @@ function renderMenu() {
       <li><span class="n">2</span><span>ใส่ชื่อ</span></li>
       <li><span class="n">3</span><span>กดส่ง</span></li>
     </ol>
-    ${!qrOpen() ? `<div class="note warn">${icon('info')}<span>${closedMsg()} ดูเมนูได้ แต่สั่งที่หน้าร้านนะ</span></div>` : ''}
+    ${!qrOpen() ? `<div class="note warn">${icon('info')}<span>${closedMsg()} (ดูเมนูได้)</span></div>` : ''}
     ${cats.length > 1 ? `<nav class="cat-nav" aria-label="หมวดเมนู">${cats.map(([c], i) => `<button class="cat-chip" type="button" data-act="cat" data-i="${i}">${esc(c)}</button>`).join('')}</nav>` : ''}
     ${cats.map(([c, list], i) => `<section class="s-cat" id="cat-${i}">
       <h2>${esc(c)}</h2>
