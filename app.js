@@ -73,6 +73,8 @@ const kitchenOk = () => !!shopById(S.shop)?.kitchenOk;
 const isRecord = () => !kitchenOk() || S.settings.mode === 'record';
 const qrOn = () => !isRecord() && S.settings.qrOrdering !== false;
 const takeawayOn = () => !isRecord() && S.settings.takeaway !== false;
+/** หน้าหลักของร้าน: ร้านรับออเดอร์ (QR) = หน้าออเดอร์เข้า · ร้านจดเฉยๆ = หน้าจดการขาย */
+const home = () => (isRecord() ? 'order' : 'queue');
 
 // =====================================================================
 // เริ่มแอป
@@ -160,7 +162,7 @@ function openShop(id) {
   $('#picker').hidden = true;
   $('#shell').hidden = false;
   startSession();
-  go('order'); // เปลี่ยนร้านแล้วเริ่มที่หน้าจดเสมอ
+  go(home()); // เปลี่ยนร้านแล้วเริ่มที่หน้าหลักเสมอ
 }
 
 // ---------- ฟังข้อมูลของร้าน ----------
@@ -306,8 +308,9 @@ function tick() {
 // =====================================================================
 // โครงหน้าจอ
 // =====================================================================
-const TITLES = { order: 'จดออเดอร์', queue: 'คิว', summary: 'สรุปยอด', settings: 'ตั้งค่า', poster: 'โปสเตอร์ QR' };
+const TITLES = { order: 'จดออเดอร์เอง', queue: 'ออเดอร์', summary: 'สรุปยอด', settings: 'ตั้งค่า', poster: 'โปสเตอร์ QR' };
 const title = (sc) => (isRecord() && sc === 'order' ? 'จดการขาย' : isRecord() && sc === 'queue' ? 'ขายวันนี้' : TITLES[sc]);
+const tabLabel = (sc) => (!isRecord() && sc === 'order' ? 'จดเอง' : title(sc));
 
 function go(to) {
   if (to !== 'settings') S.menuDraft = null;
@@ -343,7 +346,7 @@ function renderTopbar() {
   const sub = S.screen === 'settings' || S.screen === 'poster';
   el.innerHTML = `
     ${sub
-      ? `<button class="iconbtn" type="button" data-act="go" data-to="${S.screen === 'poster' ? 'settings' : 'order'}" aria-label="กลับ">${icon('back')}</button>`
+      ? `<button class="iconbtn" type="button" data-act="go" data-to="${S.screen === 'poster' ? 'settings' : home()}" aria-label="กลับ">${icon('back')}</button>`
       : `<span class="mark" style="--mark:${esc(st.color || '#1D5BD8')}" aria-hidden="true">${esc(st.mark || 'ร')}</span>`}
     <div class="tb-txt"><small>${esc(st.short || st.name || '')}</small><b>${title(S.screen)}</b></div>
     <button class="sync" id="sync" type="button" data-act="sync-info"></button>
@@ -371,8 +374,9 @@ function renderSync() {
 const pendingOrders = () => S.orders.filter((o) => !o.cancelled && !M.isDone(o));
 const isLate = (o) => M.minutesSince(o.createdAt) >= (+S.settings.overdueMin || 10);
 function renderBadge() {
-  $('#tabOrder').textContent = title('order');
-  $('#tabQueue').textContent = title('queue');
+  $('#tabOrder').textContent = tabLabel('order');
+  $('#tabQueue').textContent = tabLabel('queue');
+  $('.tabbar').classList.toggle('kitchen', !isRecord()); // ร้านรับออเดอร์: แท็บ "ออเดอร์" อยู่ซ้ายสุด
   const p = isRecord() ? [] : pendingOrders();
   const b = $('#badge');
   b.hidden = !p.length;
@@ -864,9 +868,10 @@ function renderQueue() {
         <button class="switch" type="button" role="switch" aria-checked="${qrOpen}" aria-label="รับออเดอร์จาก QR" data-act="qr-open"></button>
       </div>` : ''}
     </div>
-    <div class="sec-head"><h2>รอทำ <span class="count tnum">${pend.length}</span></h2><small>เก่าสุดอยู่บน · แตะรายการเมื่อทำเสร็จ</small></div>
+    <div class="sec-head"><h2>รอทำ <span class="count tnum">${pend.length}</span></h2><small>มาก่อนอยู่บน · ทำเสร็จกด "เสร็จแล้ว"</small></div>
     ${pend.length ? `<div class="cards">${pend.map((o) => orderCard(o)).join('')}</div>`
-      : `<div class="empty">${icon('check-circle', 'lg')}<span>ไม่มีออเดอร์ค้าง</span></div>`}
+      : `<div class="empty tall">${icon('check-circle', 'lg')}<b>ยังไม่มีออเดอร์รอทำ</b><span>${qrOn() ? 'นักเรียนสแกน QR หน้าร้าน เลือกเมนู ใส่ชื่อ แล้วกดส่ง ออเดอร์จะขึ้นที่นี่พร้อมเสียงเตือน' : 'ออเดอร์ที่จดจะขึ้นที่นี่'}</span>
+         ${qrOn() ? `<button class="btn sm" type="button" data-act="go" data-to="poster">${icon('qr')}เปิดโปสเตอร์ QR</button>` : ''}</div>`}
     <div class="sec-head"><h2>เสร็จแล้ว <span class="count tnum">${done.length}</span></h2></div>
     <div class="done-list">${done.length ? done.map((o) => (S.openDone.has(o.id) ? orderCard(o, true) : doneRow(o))).join('') : '<p class="hint">ยังไม่มี</p>'}</div>
     ${canc.length ? `<button class="sec-toggle" type="button" data-act="toggle-cancelled">${icon(S.showCancelled ? 'chev-up' : 'chev-down')} ยกเลิกแล้ว (${canc.length})</button>
@@ -936,11 +941,11 @@ function saleCard(o) {
   </article>`;
 }
 
-function idTags(o) {
+function idTags(o, { name = true } = {}) {
   const tags = [];
   if (M.isQr(o)) tags.push(`<span class="badge primary">${icon('qr')}QR</span>`);
   if (o.type === 'takeaway') tags.push(`<span class="badge">${icon('bag')}กลับบ้าน</span>`);
-  if (o.name) tags.push(`<span class="badge">${icon('user')}${esc(o.name)}</span>`);
+  if (o.name && name) tags.push(`<span class="badge">${icon('user')}${esc(o.name)}</span>`);
   else if (o.table) tags.push(`<span class="badge">โต๊ะ ${esc(o.table)}</span>`);
   if (o._pending) tags.push(`<span class="badge warn" title="ยังไม่ได้ส่งขึ้นเซิร์ฟเวอร์">${icon('cloud-off')}รอส่ง</span>`);
   return tags.join('');
@@ -966,23 +971,25 @@ function orderCard(o, opened = false) {
   if (qr && !o.paid) {
     payNote = ps === 'claimed'
       ? `<div class="note primary">${icon('wallet')}<span><b>ลูกค้าแจ้งโอนแล้ว</b>${o.payClaimedAt ? ' ' + M.fmtTime(o.payClaimedAt) : ''} · เช็คยอด ${M.fmtMoney(o.total)} ในแอปธนาคาร แล้วกด "โอน"</span></div>`
-      : `<div class="note">${icon('wallet')}<span>รอลูกค้าโอนพร้อมเพย์ ${M.fmtMoney(o.total)}</span></div>`;
+      : '';
   }
   const priceNote = check.ok ? '' : `<div class="note bad">${icon('alert')}<span><b>ราคาไม่ตรงเมนู</b> ตามเมนูตอนนี้ควรเป็น ${M.fmtMoney(check.expected)}</span></div>`;
   return `<article class="oc${late ? ' late' : ''}${S.fresh.has(o.id) ? ' fresh' : ''}${qr ? ' is-qr' : ''}" data-id="${o.id}" data-num="${esc(M.orderNo(o))}">
     <header class="oc-head">
-      <div class="oc-id"><b class="oc-no tnum">${esc(M.orderNo(o))}</b><div class="oc-tags">${idTags(o)}</div></div>
+      <div class="oc-id">${o.name
+        ? `<b class="oc-name">${esc(o.name)}</b><div class="oc-tags"><span class="oc-no sm tnum">${esc(M.orderNo(o))}</span>${idTags(o, { name: false })}</div>`
+        : `<b class="oc-no tnum">${esc(M.orderNo(o))}</b><div class="oc-tags">${idTags(o)}</div>`}</div>
       <div class="oc-time">${late ? `<span class="badge bad">${icon('alert')}ค้าง ${mins} นาที</span>` : done ? '<span class="badge ok">เสร็จแล้ว</span>' : `<span class="oc-mins tnum">${mins ? mins + ' นาที' : 'เพิ่งสั่ง'}</span>`}<small class="tnum">สั่ง ${M.fmtTime(o.createdAt)}</small></div>
     </header>
     <div class="oc-items">${items}</div>
     ${payNote}${priceNote}
+    ${done ? '' : `<button class="btn lg oc-done" type="button" data-act="serve-all" data-id="${o.id}">${icon('check')}เสร็จแล้ว${o.name ? ` <span class="nw">· เรียก ${esc(o.name)}</span>` : ''}</button>`}
     <div class="oc-pay">
       <div class="seg pay" role="group" aria-label="การจ่ายเงิน">${pays.map(([m, t]) =>
         `<button class="${payOf(o) === m ? 'on' : ''} p-${m}" type="button" data-act="pay" data-id="${o.id}" data-m="${m}" aria-pressed="${payOf(o) === m}">${t}</button>`).join('')}</div>
       <b class="oc-total tnum">${M.fmtMoney(o.total)}</b>
     </div>
     <div class="oc-actions">
-      ${!done && o.items.length > 1 ? `<button class="btn sm" type="button" data-act="serve-all" data-id="${o.id}">${icon('check')}เสร็จทั้งใบ</button>` : ''}
       ${opened ? `<button class="btn sm" type="button" data-act="done-toggle" data-id="${o.id}">${icon('chev-up')}ย่อ</button>` : ''}
       <button class="btn sm" type="button" data-act="edit" data-id="${o.id}">${icon('edit')}แก้ไข</button>
       ${confirmBtn('cancel:' + o.id, icon('x') + 'ยกเลิก', 'แตะอีกครั้ง = ยกเลิก', 'sm danger', 'cancel', o.id)}

@@ -1,5 +1,5 @@
 // shops.js — รายชื่อร้านและข้อมูลตั้งต้นของแต่ละร้าน (ร้านในโรงเรียน)
-// ตอนนี้มีร้านเดียว: ก๋วยเตี๋ยว (จดเฉยๆ) — เปลี่ยนจากร้านข้าวขาหมูเมื่อ 2026-12-09
+// ตอนนี้มีร้านเดียว: ก๋วยเตี๋ยว แบบนักเรียนสแกน QR สั่งเอง (จดเพื่อทำ) — เปลี่ยนจากร้านข้าวขาหมูเมื่อ 2026-12-09
 // (ข้อมูลเก่าของร้านข้าวขาหมูยังอยู่ที่ shops/khaomoo ใน Firestore ไม่ได้ลบ)
 // เพิ่มร้านใหม่: เพิ่ม 1 รายการใน SHOPS แล้วเพิ่มเมนูตั้งต้นใน seedFor()
 // ข้อมูลจริงของแต่ละร้านอยู่ที่ shops/{id} ใน Firestore (ตั้งค่า + เมนู + ออเดอร์ + ยอดรายวัน แยกกันทั้งหมด)
@@ -7,11 +7,11 @@
 // แบบของร้าน (settings.mode)
 //   'record'  = จดเฉยๆ   : กดเมนูแล้วกด "เงินสด"/"โอน" บันทึกเป็นยอดขายทันที ไม่มีคิว
 //   'kitchen' = จดเพื่อทำ : มีคิวรอทำ แตะเสร็จทีละรายการ และเปิดให้นักเรียนสแกนสั่งเองได้
-//   เลือกแบบ 'kitchen' ได้เฉพาะร้านที่ตั้ง kitchenOk: true (ตอนนี้ไม่มีร้านไหน) ร้านอื่นเป็นแบบจดเฉยๆ ตลอด
+//   เลือกแบบ 'kitchen' ได้เฉพาะร้านที่ตั้ง kitchenOk: true (ตอนนี้: ก๋วยเตี๋ยว) ร้านอื่นเป็นแบบจดเฉยๆ ตลอด
 
 export const SHOPS = [
   // รหัส 'kuayteow' เป็นรหัสใหม่ (ไม่ใช้ 'noodle' เพราะใน Firestore ยังมีเมนูชุดเก่าของร้านก๋วยเตี๋ยวเดิมค้างอยู่)
-  { id: 'kuayteow', name: 'ก๋วยเตี๋ยว', short: 'ก๋วยเตี๋ยว', mark: 'ก', color: '#B42318', note: 'จดเฉยๆ', kitchenOk: false },
+  { id: 'kuayteow', name: 'ก๋วยเตี๋ยว', short: 'ก๋วยเตี๋ยว', mark: 'ก', color: '#B42318', note: 'นักเรียนสแกนสั่ง', kitchenOk: true },
 ];
 
 export function shopById(id) {
@@ -94,7 +94,7 @@ export function seedFor(id) {
   if (id === 'kuayteow') {
     return {
       settings: {
-        ...base, mode: 'record', takeaway: false, qrOrdering: false, qrOpen: false, paletteV: PALETTE_V,
+        ...base, mode: 'kitchen', takeaway: false, qrOrdering: true, qrOpen: true, paletteV: PALETTE_V,
         quickNotes: ['ไม่ผัก', 'ไม่งอก', 'ไม่ชูรส', 'ไม่พริก', 'ไม่ถั่ว', 'ไม่เอาเลือด'],
       },
       menu: clone(NOODLE_MENU),

@@ -1,5 +1,5 @@
 // student.js — หน้าสั่งอาหารของนักเรียน (เปิดจากการสแกน QR ที่ร้าน: order.html?s=<รหัสร้าน>)
-// เลือกเมนู → ตะกร้า → สั่ง (เข้าคิวร้านทันที) → จ่ายพร้อมเพย์ด้วย QR ยอดพอดี → ติดตามสถานะจนพร้อมรับ
+// เลือกเมนู → ใส่ชื่อ → กดส่ง (ขึ้นหน้าออเดอร์ของพนักงานทันที) → ดูสถานะจนพร้อมรับ · จ่ายเงินตอนรับอาหาร
 
 import * as data from './data.js';
 import * as M from './model.js';
@@ -152,33 +152,32 @@ function renderMenu() {
     ${shopHead()}
     ${live.length ? `<button class="mine-banner card" type="button" data-act="track" data-id="${esc(live[0].id)}">
         <span class="mine-q tnum">Q${esc(live[0].number)}</span>
-        <span class="mine-txt"><b>ออเดอร์ของคุณ</b><small>แตะเพื่อดูสถานะและจ่ายเงิน</small></span>${icon('next')}</button>` : ''}
-    <ul class="s-how" aria-label="วิธีสั่ง">
-      <li>${icon('cart')}<span>เลือกเมนู</span></li>
-      <li>${icon('wallet')}<span>จ่ายพร้อมเพย์</span></li>
-      <li>${icon('bell')}<span>รอเรียกคิว รับที่ร้าน</span></li>
-    </ul>
+        <span class="mine-txt"><b>ออเดอร์ของคุณ${live[0].name ? ' · ' + esc(live[0].name) : ''}</b><small>แตะเพื่อดูสถานะ</small></span>${icon('next')}</button>` : ''}
+    <ol class="s-how" aria-label="วิธีสั่ง">
+      <li><span class="n">1</span><span>เลือกเมนู</span></li>
+      <li><span class="n">2</span><span>ใส่ชื่อ</span></li>
+      <li><span class="n">3</span><span>กดส่ง</span></li>
+    </ol>
     ${!qrOpen() ? `<div class="note warn">${icon('info')}<span>${closedMsg()} ดูเมนูได้ แต่สั่งที่หน้าร้านนะ</span></div>` : ''}
     ${cats.length > 1 ? `<nav class="cat-nav" aria-label="หมวดเมนู">${cats.map(([c], i) => `<button class="cat-chip" type="button" data-act="cat" data-i="${i}">${esc(c)}</button>`).join('')}</nav>` : ''}
     ${cats.map(([c, list], i) => `<section class="s-cat" id="cat-${i}">
       <h2>${esc(c)}</h2>
-      <div class="s-list card">${list.map(itemRow).join('')}</div>
+      <div class="s-grid">${list.map(itemRow).join('')}</div>
     </section>`).join('')}
     ${cats.length ? '' : '<p class="hint">ร้านยังไม่ได้ใส่เมนู</p>'}
-    <p class="s-foot">ราคารวมทุกอย่างแล้ว · สั่งแล้วร้านเริ่มทำทันที</p>
+    <p class="s-foot">ส่งแล้วร้านเริ่มทำทันที · จ่ายเงินตอนรับอาหาร</p>
   </div>`;
 }
 
 function itemRow(m) {
   const q = cartQty(m.id);
-  const hasOpts = (m.options || []).some((g) => g.choices?.length);
-  return `<button class="s-item" type="button" data-act="item" data-id="${esc(m.id)}" style="--tile:${M.tileColor(m)}" ${qrOpen() ? '' : 'aria-disabled="true"'}>
-    <span class="s-item-txt">
-      <b>${nameHtml(m.name)}</b>
-      ${m.desc ? `<small>${esc(m.desc)}</small>` : ''}
-      <span class="s-price tnum">${M.fmtMoney(m.price)}${hasOpts ? '<em>ปรับได้</em>' : ''}</span>
+  return `<button class="s-item${q ? ' in' : ''}" type="button" data-act="item" data-id="${esc(m.id)}" style="--tile:${M.tileColor(m)}" ${qrOpen() ? '' : 'aria-disabled="true"'}>
+    <b class="s-name">${nameHtml(m.name)}</b>
+    ${m.desc ? `<small>${esc(m.desc)}</small>` : ''}
+    <span class="s-row">
+      <span class="s-price tnum">${M.fmtMoney(m.price)}</span>
+      <span class="s-add${q ? ' has' : ''}" aria-label="${q ? 'เลือกไว้ ' + q : 'เพิ่ม'}">${q ? `<b class="tnum">${q}</b>` : icon('plus')}</span>
     </span>
-    <span class="s-add${q ? ' has' : ''}" aria-label="${q ? 'มีในตะกร้า ' + q : 'เพิ่ม'}">${q ? `<b class="tnum">${q}</b>` : icon('plus')}</span>
   </button>`;
 }
 
@@ -194,7 +193,7 @@ function renderCartBar() {
   if (!show) return;
   const total = cartTotal();
   bar.innerHTML = `<button class="cartbar-btn" type="button" data-act="open-cart">
-    <span class="cb-n tnum">${n}</span><span class="cb-l">ดูตะกร้า</span><span class="cb-t tnum">${M.fmtMoney(total)}</span>
+    <span class="cb-n tnum">${n}</span><span class="cb-l">ถัดไป · ใส่ชื่อแล้วส่ง</span><span class="cb-t tnum">${M.fmtMoney(total)}</span>
   </button>`;
 }
 
@@ -277,16 +276,16 @@ function itemSheet(d) {
   const groups = (m.options || []).map((g, gi) => [g, gi]).filter(([g]) => g.choices?.length);
   const quick = S.settings.quickNotes || [];
   const notes = (d.note || '').split(/\s*,\s*/).filter(Boolean);
+  // ตัวเลือกเป็นปุ่มเรียงตาราง (3 ช่องถ้ามีหลายตัว) แทนรายการยาว จะได้ไม่ต้องเลื่อนเยอะ
   const groupHtml = ([g, gi]) => `<fieldset class="opt-group">
-    <legend><b>${esc(g.name)}</b><small>${g.multi ? 'เลือกได้หลายอย่าง' : 'เลือก 1 อย่าง'}</small></legend>
-    ${g.choices.map((c, ci) => {
+    <legend><b>${esc(g.name)}</b><small>${g.multi ? 'เพิ่มได้หลายอย่าง · ไม่บังคับ' : 'เลือก 1 อย่าง'}</small></legend>
+    <div class="opt-grid${g.choices.length > 4 || g.multi ? ' c3' : ''}" role="${g.multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.name)}">${g.choices.map((c, ci) => {
       const on = M.isChosen(d.options, g.name, c.name);
-      return `<button class="opt-row${on ? ' on' : ''}" type="button" role="${g.multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-act="opt" data-g="${gi}" data-c="${ci}">
-        <span class="${g.multi ? 'box' : 'radio'}" aria-hidden="true">${g.multi && on ? icon('check') : ''}</span>
-        <span class="opt-name">${esc(c.name)}</span>
-        <span class="opt-price tnum">${+c.price ? '+' + M.fmtMoney(c.price) : ''}</span>
+      return `<button class="opt-chip${on ? ' on' : ''}" type="button" role="${g.multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-act="opt" data-g="${gi}" data-c="${ci}">
+        <span class="opt-name">${g.multi && on ? icon('check', 'sm') : ''}${esc(c.name)}</span>
+        ${+c.price ? `<small class="opt-price tnum">+${M.fmtMoney(c.price)}</small>` : ''}
       </button>`;
-    }).join('')}
+    }).join('')}</div>
   </fieldset>`;
   return `
     <div class="sh-grab" aria-hidden="true"></div>
@@ -307,29 +306,34 @@ function itemSheet(d) {
         <output class="tnum">${d.qty}</output>
         <button type="button" data-act="dqty" data-d="1" aria-label="เพิ่ม">${icon('plus')}</button>
       </div>
-      <button class="btn primary lg grow-btn" type="button" data-act="add-draft">${d.key ? 'บันทึก' : 'ใส่ตะกร้า'} · <span class="tnum">${M.fmtMoney(draftUnit(d) * d.qty)}</span></button>
+      <button class="btn primary lg grow-btn" type="button" data-act="add-draft">${d.key ? 'บันทึก' : 'เลือกเมนูนี้'} · <span class="tnum">${M.fmtMoney(draftUnit(d) * d.qty)}</span></button>
     </div>`;
 }
+
+const nameOk = () => (S.cart.name || '').trim().length > 0;
 
 function cartSheet() {
   refreshCart();
   const c = S.cart;
   const gone = c.lines.some((l) => l.gone);
   const total = cartTotal();
-  const pp = M.promptpayTarget(S.settings.promptpay);
   return `
     <div class="sh-grab" aria-hidden="true"></div>
     <div class="sh-head">
-      <div><h2 id="sheetTitle">ตะกร้าของคุณ</h2><p class="muted">${esc(S.settings.name)}</p></div>
+      <div><h2 id="sheetTitle">ส่งออเดอร์</h2><p class="muted">${esc(S.settings.name)}</p></div>
       <button class="iconbtn" type="button" data-act="close-sheet" aria-label="ปิด">${icon('x')}</button>
     </div>
     <div class="sh-body">
+      <label class="field name-field"><span>ชื่อของคุณ <em>จำเป็น</em></span>
+        <input id="custName" type="text" maxlength="20" placeholder="เช่น มิว" value="${esc(c.name)}" autocomplete="nickname" enterkeyhint="done" required>
+        <small>ร้านจะเรียกชื่อนี้ตอนอาหารเสร็จ</small>
+      </label>
       ${c.lines.length ? `<div class="c-lines">${c.lines.map((l) => {
         const extra = [M.optionText(l.options), l.note].filter(Boolean).join(' · ');
         return `<div class="c-line${l.gone ? ' gone' : ''}">
           <button class="c-main" type="button" data-act="edit-line" data-key="${l.key}" ${l.gone ? 'disabled' : ''}>
             <b>${esc(l.name)}</b>${extra ? `<small>${esc(extra)}</small>` : ''}
-            ${l.gone ? '<small class="c-gone">เมนูนี้หมดแล้ว ลบออกก่อนสั่ง</small>' : '<small class="c-edit">แก้ไข</small>'}
+            ${l.gone ? '<small class="c-gone">เมนูนี้หมดแล้ว ลบออกก่อนส่ง</small>' : '<small class="c-edit">แก้ไข</small>'}
           </button>
           <div class="c-right">
             <span class="c-price tnum">${M.fmtMoney(M.unitPrice(l) * l.qty)}</span>
@@ -340,26 +344,27 @@ function cartSheet() {
             </div>
           </div>
         </div>`;
-      }).join('')}</div>` : '<p class="hint">ตะกร้าว่าง</p>'}
+      }).join('')}</div>` : '<p class="hint">ยังไม่ได้เลือกเมนู</p>'}
+      <button class="btn ghost add-more" type="button" data-act="close-sheet">${icon('plus')}เลือกเมนูเพิ่ม</button>
       ${takeawayOn() ? `<div class="field"><span>ทานที่ร้าน หรือกลับบ้าน</span>
         <div class="seg" role="group" aria-label="ทานที่ร้านหรือกลับบ้าน">
           <button class="${c.type !== 'takeaway' ? 'on' : ''}" type="button" data-act="ctype" data-v="dine" aria-pressed="${c.type !== 'takeaway'}">${icon('dine', 'sm')}ทานที่ร้าน</button>
           <button class="${c.type === 'takeaway' ? 'on' : ''}" type="button" data-act="ctype" data-v="takeaway" aria-pressed="${c.type === 'takeaway'}">${icon('bag', 'sm')}กลับบ้าน</button>
         </div>
       </div>` : ''}
-      <label class="field"><span>ชื่อเล่น (ให้ร้านเรียกตอนอาหารเสร็จ)</span>
-        <input id="custName" type="text" maxlength="20" placeholder="เช่น มิว" value="${esc(c.name)}" autocomplete="nickname" enterkeyhint="done">
-      </label>
       <div class="c-sum"><span>รวม</span><b class="tnum">${M.fmtMoney(total)}</b></div>
-      <div class="note primary">${icon('info')}<span>${pp
-        ? 'กดสั่งแล้วร้านเริ่มทำทันที หน้าถัดไปจะมี <span class="nw">QR พร้อมเพย์</span>ยอดพอดีให้สแกนจ่าย'
-        : 'กดสั่งแล้วร้านเริ่มทำทันที หน้าถัดไปจะบอกยอดเงิน ให้สแกน <span class="nw">QR พร้อมเพย์</span>ที่ป้ายหน้าร้าน'}</span></div>
+      <p class="pay-later">${icon('wallet', 'sm')}จ่ายเงินตอนรับอาหาร · เงินสด หรือสแกน QR ที่ร้าน</p>
     </div>
     <div class="sh-foot">
-      <button class="btn primary lg wide" type="button" data-act="place" ${!c.lines.length || gone || S.placing || !qrOpen() ? 'disabled' : ''}>
-        ${S.placing ? '<span class="spinner sm" aria-hidden="true"></span>กำลังส่งออเดอร์…' : `สั่งอาหาร · <span class="tnum">${M.fmtMoney(total)}</span>`}
+      <button class="btn primary lg wide" id="placeBtn" type="button" data-act="place" ${!c.lines.length || gone || S.placing || !qrOpen() ? 'disabled' : ''}>
+        ${S.placing ? '<span class="spinner sm" aria-hidden="true"></span>กำลังส่ง…' : placeLabel(total)}
       </button>
     </div>`;
+}
+const placeLabel = (total) => (nameOk() ? `${icon('send')}ส่งออเดอร์ · <span class="tnum">${M.fmtMoney(total)}</span>` : 'ใส่ชื่อก่อน แล้วกดส่ง');
+function refreshPlaceBtn() {
+  const b = $('#placeBtn');
+  if (b && !S.placing) { b.innerHTML = placeLabel(cartTotal()); b.classList.toggle('need-name', !nameOk()); }
 }
 
 function addToCart(d) {
@@ -385,6 +390,13 @@ async function placeOrder() {
   refreshCart();
   const c = S.cart;
   if (!c.lines.length || c.lines.some((l) => l.gone)) return;
+  if (!nameOk()) {
+    const inp = $('#custName');
+    inp?.focus();
+    inp?.closest('.field')?.classList.add('err');
+    toast('ใส่ชื่อก่อนนะ ร้านจะเรียกชื่อนี้', 'warn');
+    return;
+  }
   const items = M.mergeLines(c.lines.map((l) => ({ ...l, served: false }))).map(M.toItem);
   const order = {
     dateKey: M.thaiDateKey(),
@@ -399,7 +411,7 @@ async function placeOrder() {
   renderSheet();
   try {
     const { id, number } = await data.placeQrOrder(order);
-    S.mine = [...S.mine, { id, number, dateKey: order.dateKey }].slice(-5);
+    S.mine = [...S.mine, { id, number, name: order.name, dateKey: order.dateKey }].slice(-5);
     store.set(mineKey(), S.mine);
     S.cart = { lines: [], type: c.type, name: c.name };
     saveCart();
@@ -448,8 +460,7 @@ function backToMenu() {
 }
 
 const STAGES = [
-  ['ordered', 'สั่งแล้ว'],
-  ['paid', 'จ่ายเงิน'],
+  ['ordered', 'ส่งแล้ว'],
   ['cooking', 'กำลังทำ'],
   ['ready', 'พร้อมรับ'],
 ];
@@ -466,12 +477,12 @@ function renderTrack() {
   const stage = M.customerStage(o);
   const ps = M.payState(o);
   const pp = M.promptpayTarget(st.promptpay);
-  const done = { ordered: true, paid: ps === 'paid', cooking: stage === 'cooking' || stage === 'ready', ready: stage === 'ready' };
-  const current = stage === 'ready' ? 'ready' : stage === 'cooking' ? 'cooking' : ps !== 'paid' ? 'paid' : 'cooking';
+  const done = { ordered: true, cooking: stage === 'ready', ready: stage === 'ready' };
+  const current = stage === 'ready' ? 'ready' : 'cooking';
   const head = {
-    queued: ['ร้านได้รับออเดอร์แล้ว', st.queue > 1 ? `มีคิวรอทำอยู่ ${st.queue} คิว (รวมของคุณ)` : 'ร้านกำลังจะเริ่มทำให้'],
-    cooking: ['กำลังทำอาหาร', 'อีกสักครู่ร้านจะเรียกเลขคิวของคุณ'],
-    ready: ['พร้อมรับแล้ว', 'ไปรับที่หน้าร้าน แจ้งเลขคิวนี้'],
+    queued: ['ส่งถึงร้านแล้ว', st.queue > 1 ? `มีคิวรอทำอยู่ ${st.queue} คิว (รวมของคุณ)` : 'ร้านกำลังจะเริ่มทำให้'],
+    cooking: ['กำลังทำอาหาร', 'อีกสักครู่ร้านจะเรียกชื่อคุณ'],
+    ready: ['พร้อมรับแล้ว!', 'ไปรับที่หน้าร้านได้เลย'],
     cancelled: ['ร้านยกเลิกออเดอร์นี้', 'ติดต่อที่หน้าร้าน ถ้าโอนเงินไปแล้วร้านจะคืนให้'],
   }[stage] || ['', ''];
 
@@ -480,17 +491,16 @@ function renderTrack() {
     if (ps === 'paid') {
       pay = `<div class="note ok">${icon('check-circle')}<span><b>จ่ายแล้ว</b> · ร้านยืนยันยอด ${M.fmtMoney(o.total)} แล้ว</span></div>`;
     } else if (!pp) {
-      // ร้านไม่ได้ใส่เลขพร้อมเพย์: ให้สแกน QR พร้อมเพย์ที่ป้ายหน้าร้าน
-      pay = `<section class="pay card" aria-label="จ่ายด้วย QR ที่ป้ายหน้าร้าน">
-        <div class="pay-head"><span class="pp-tag">PromptPay · พร้อมเพย์</span><b class="tnum">฿${(+o.total).toFixed(2)}</b></div>
-        <div class="sign-hint">
-          <span class="sign-ic">${icon('qr', 'lg')}</span>
-          <span><b>สแกน QR ที่ป้ายหน้าร้าน</b><small>เปิดแอปธนาคาร → สแกนจ่าย → ใส่ยอด <b class="tnum">${M.fmtMoney(o.total)}</b> ให้ตรง</small></span>
+      // ร้านไม่ได้ใส่เลขพร้อมเพย์: จ่ายตอนรับ (เงินสด หรือสแกน QR ที่ป้ายหน้าร้าน)
+      pay = `<section class="pay-lite card" aria-label="การจ่ายเงิน">
+        <div class="pl-top">
+          <span class="sign-ic">${icon('wallet')}</span>
+          <span class="pl-txt"><b>จ่ายตอนรับอาหาร</b><small>เงินสด หรือสแกน QR ที่ป้ายหน้าร้าน</small></span>
+          <b class="pl-total tnum">${M.fmtMoney(o.total)}</b>
         </div>
         ${ps === 'claimed'
-          ? `<div class="note primary">${icon('clock')}<span><b>แจ้งร้านแล้ว</b> รอร้านเช็คยอดในแอปธนาคาร</span></div>`
-          : `<button class="btn primary lg wide" type="button" data-act="claim">${icon('check')}ฉันโอนแล้ว</button>
-             <p class="pay-how">หรือจ่ายเงินสดตอนรับอาหาร</p>`}
+          ? `<div class="note primary">${icon('clock')}<span><b>แจ้งร้านแล้วว่าโอนแล้ว</b> รอร้านเช็คยอด</span></div>`
+          : `<button class="btn wide" type="button" data-act="claim">${icon('check')}โอนแล้ว · แจ้งร้าน</button>`}
       </section>`;
     } else {
       const payload = M.promptpayPayload(st.promptpay, o.total);
@@ -520,23 +530,23 @@ function renderTrack() {
       <span class="t-shop">${esc(st.short || st.name || '')}</span>
     </div>
     <section class="t-hero card stage-${stage}">
-      <small>เลขคิวของคุณ</small>
-      <b class="t-q tnum">${esc(M.orderNo(o))}</b>
-      ${o.name ? `<span class="t-name">${icon('user', 'sm')}${esc(o.name)} · ${o.type === 'takeaway' ? 'กลับบ้าน' : 'ทานที่ร้าน'}</span>` : `<span class="t-name">${o.type === 'takeaway' ? icon('bag', 'sm') + 'กลับบ้าน' : icon('dine', 'sm') + 'ทานที่ร้าน'}</span>`}
+      ${o.name
+        ? `<small>ร้านจะเรียกชื่อ</small><b class="t-who">${esc(o.name)}</b><span class="t-name">คิว <b class="tnum">${esc(M.orderNo(o))}</b>${takeawayOn() ? ' · ' + (o.type === 'takeaway' ? 'กลับบ้าน' : 'ทานที่ร้าน') : ''}</span>`
+        : `<small>เลขคิวของคุณ</small><b class="t-q tnum">${esc(M.orderNo(o))}</b>`}
       <div class="t-status"><b>${head[0]}</b><span>${head[1]}</span></div>
       ${stage === 'cancelled' ? '' : `<ol class="steps">${STAGES.map(([k, t]) =>
         `<li class="${done[k] ? 'done' : ''}${current === k && !done[k] ? ' now' : ''}"><span class="step-dot">${done[k] ? icon('check') : ''}</span><span>${t}</span></li>`).join('')}</ol>`}
     </section>
     ${pay}
     <section class="card t-items">
-      <h3>รายการ <small class="tnum">สั่งเมื่อ ${M.fmtTime(o.createdAt)}</small></h3>
+      <h3>รายการ <small class="tnum">ส่งเมื่อ ${M.fmtTime(o.createdAt)}</small></h3>
       ${o.items.map((it) => {
         const extra = [M.optionText(it.options), it.note].filter(Boolean).join(' · ');
         return `<div class="t-item${it.served ? ' served' : ''}"><span class="t-iq tnum">${it.qty}×</span><span class="t-in"><b>${esc(it.name)}</b>${extra ? `<small>${esc(extra)}</small>` : ''}</span><span class="tnum">${M.fmtMoney(it.price * it.qty)}</span></div>`;
       }).join('')}
       <div class="c-sum"><span>รวม</span><b class="tnum">${M.fmtMoney(o.total)}</b></div>
     </section>
-    <button class="btn wide" type="button" data-act="menu">${icon('plus')}สั่งเพิ่มอีกออเดอร์</button>
+    <button class="btn wide lg" type="button" data-act="menu">${icon('plus')}สั่งเพิ่มอีกออเดอร์</button>
     <p class="s-foot">เก็บหน้านี้ไว้ได้ ปิดแล้วเปิดลิงก์เดิม สถานะจะกลับมาเอง</p>
   </div>`;
 }
@@ -695,7 +705,12 @@ function bindEvents() {
   });
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (t.id === 'custName') { S.cart.name = t.value.slice(0, 20); saveCart(); }
+    if (t.id === 'custName') {
+      S.cart.name = t.value.slice(0, 20);
+      saveCart();
+      t.closest('.field')?.classList.remove('err');
+      refreshPlaceBtn();
+    }
     if (t.id === 'itemNote') {
       const d = draft();
       if (!d) return;
