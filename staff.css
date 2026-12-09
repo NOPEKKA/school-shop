@@ -157,6 +157,10 @@ main { position: relative; min-height: 0; }
 .deck-row { display: flex; gap: 6px; min-width: 0; }
 .deck .seg { flex: 1 1 0; min-width: 0; }
 .deck .seg > button { height: 46px; font-size: 15px; padding: 0 6px; }
+/* แถวที่มีตัวเลือกเยอะ (เช่น เส้น 6 แบบ): ราคาไปอยู่บรรทัดล่าง ปุ่มจะไม่ล้น */
+.deck .seg.many { gap: 2px; }
+.deck .seg.many > button { flex-direction: column; gap: 0; padding: 0 2px; font-size: 14px; line-height: 1.15; }
+.deck .seg.many > button small { font-size: 11px; }
 .deck-idle {
   height: 110px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
   border: 1px dashed var(--line-strong); border-radius: 14px;

@@ -3,7 +3,7 @@
 // หน้าร้านกับหน้านักเรียนที่เปิดในเบราว์เซอร์เดียวกัน (แท็บหรือกรอบเดียวกัน) เห็นข้อมูลชุดเดียวกันทันที
 
 const PREFIX = 'so.demo.';
-let shop = 'khaomoo';
+let shop = 'kuayteow';
 const key = (kind) => `${PREFIX}${shop}.${kind}`;
 const mem = {}; // สำรองไว้ถ้าเบราว์เซอร์ไม่ให้ใช้ localStorage
 const subs = { menu: new Set(), orders: new Set(), shop: new Set() };

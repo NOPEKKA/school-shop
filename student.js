@@ -46,7 +46,7 @@ const saveCart = () => store.set(cartKey(), S.cart);
 async function boot() {
   injectSprite();
   bindEvents();
-  // รหัสร้านจากลิงก์ QR: order.html?s=khaomoo (หรือ order.html#khaomoo)
+  // รหัสร้านจากลิงก์ QR: order.html?s=kuayteow (หรือ order.html#kuayteow)
   const id = new URLSearchParams(location.search).get('s') || decodeURIComponent(location.hash.slice(1));
   if (!shopById(id)) { showShopList(); return; }
   S.shop = id;

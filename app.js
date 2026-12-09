@@ -108,7 +108,7 @@ async function boot() {
     }
   });
   setInterval(tick, 20000);
-  // เปลี่ยนร้านจากลิงก์ (#khaomoo) โดยไม่ต้องโหลดหน้าใหม่
+  // เปลี่ยนร้านจากลิงก์ (#kuayteow) โดยไม่ต้องโหลดหน้าใหม่
   addEventListener('hashchange', () => {
     const id = decodeURIComponent(location.hash.slice(1));
     if (S.user && shopById(id) && id !== S.shop) openShop(id);
@@ -510,7 +510,7 @@ function renderDeck() {
     const on = M.isChosen(l.options, g.name, c.name);
     return `<button class="${on ? 'on' : ''}" type="button" aria-pressed="${on}" data-act="opt" data-g="${gi}" data-c="${ci}">${esc(c.name)}${+c.price ? `<small>+${+c.price}</small>` : ''}</button>`;
   };
-  const seg = ([g, gi]) => `<div class="seg strong" role="group" aria-label="${esc(g.name)}">${g.choices.map((c, ci) => chip(g, gi, c, ci)).join('')}</div>`;
+  const seg = ([g, gi]) => `<div class="seg strong${g.choices.length > 4 ? ' many' : ''}" role="group" aria-label="${esc(g.name)}">${g.choices.map((c, ci) => chip(g, gi, c, ci)).join('')}</div>`;
   const more = `<button class="more-btn${S.moreOpen ? ' on' : ''}" type="button" data-act="more" aria-pressed="${S.moreOpen}">${icon(S.moreOpen ? 'x' : 'plus')}<span>${S.moreOpen ? 'ปิด' : 'เพิ่มเติม'}</span>${moreCount ? `<b class="count-dot">${moreCount}</b>` : ''}</button>`;
   if (!rows.length) {
     el.innerHTML = `<div class="deck-row"><div class="deck-note">${esc(l.name)} ไม่มีตัวเลือก</div>${more}</div>`;
@@ -1441,7 +1441,7 @@ function menuEditor(d) {
     </div>`).join('');
 
   return `<div class="editor" id="menuEditor">
-    <label class="field"><span>ชื่อเมนู</span><input id="mdName" type="text" data-d="name" maxlength="30" value="${esc(d.name)}" placeholder="เช่น ข้าวขาหมู"></label>
+    <label class="field"><span>ชื่อเมนู</span><input id="mdName" type="text" data-d="name" maxlength="30" value="${esc(d.name)}" placeholder="เช่น เย็นตาโฟ"></label>
     <div class="field-row">
       <label class="field"><span>ราคา (บาท)</span><input id="mdPrice" type="text" inputmode="numeric" data-d="price" value="${esc(d.price)}"></label>
       <label class="field"><span>หมวดหมู่</span><input id="mdCat" type="text" data-d="category" list="catList" value="${esc(d.category)}"></label>
@@ -1477,7 +1477,7 @@ function openMenuEditor(id) {
   const m = id && S.menu.find((x) => x.id === id);
   S.menuDraft = m
     ? JSON.parse(JSON.stringify({ id: m.id, name: m.name, price: m.price, category: m.category || '', desc: m.desc || '', color: m.color || '', options: m.options || [], active: m.active !== false, sortOrder: m.sortOrder ?? 0 }))
-    : { name: '', price: '', category: S.menu[0]?.category || 'ข้าว', desc: '', color: '', options: presetGroups('rice'), active: true };
+    : { name: '', price: '', category: S.menu[0]?.category || 'ก๋วยเตี๋ยว', desc: '', color: '', options: presetGroups(OPTION_PRESETS[0].id), active: true };
   renderSettings();
   $('#menuEditor')?.scrollIntoView({ block: 'nearest' });
 }
